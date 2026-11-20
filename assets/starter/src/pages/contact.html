@@ -1,0 +1,24 @@
+<!--
+title: Contact | {{name}}
+description: [What happens when someone gets in touch, in one sentence.]
+-->
+<section class="page-hero container">
+  <span class="eyebrow" data-enter>[Contact]</span>
+  <h1 class="display" data-enter style="--i: 1">[Say what they get by writing to you]</h1>
+  <p class="lead" data-enter style="--i: 2">[Who replies and how soon.]</p>
+</section>
+<section class="section--tight container container--narrow" style="padding-top: 0">
+  <!-- Set data-endpoint to a form service URL to receive submissions. Without it the form only shows the thank-you message. -->
+  <form class="form-card" data-lead-form data-reveal>
+    <div class="form-fields form-grid">
+      <div class="form-grid form-grid--2">
+        <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="f-email">Work email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+      </div>
+      <div class="field"><label for="f-msg">What do you need?</label><textarea id="f-msg" name="message" required></textarea></div>
+      <p class="form-error small" hidden tabindex="-1">That did not go through. Please email <a href="mailto:{{email}}">{{email}}</a> instead.</p>
+      <button type="submit" class="btn btn--primary btn--lg">[Send]</button>
+    </div>
+    <div class="form-success" role="status"><strong>Thank you.</strong> [What happens next and when.]</div>
+  </form>
+</section>

@@ -1,0 +1,349 @@
+/* ==========================================================================
+   motion.css — pairs with motion.js. No dependencies.
+
+   Rules of the house:
+   - Hidden "before" states only apply under html.motion, which motion.js adds
+     itself. If the script never loads, every word of the page is still visible.
+   - Only opacity, transform, clip-path and stroke-dashoffset animate.
+   - Scroll scenes read one number, --p (0 to 1), that motion.js writes on the
+     [data-progress] element. Everything inside is plain calc() over --p.
+   - Loops pause off screen (.is-offscreen), when the visitor presses a pause
+     control (html.motion-paused) and under prefers-reduced-motion.
+   ========================================================================== */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);       /* default: quick start, soft landing */
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);    /* things that travel across the screen */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* small pops only (badges, dots) */
+  --dur-1: 160ms;   /* hover, press */
+  --dur-2: 320ms;   /* small state changes */
+  --dur-3: 600ms;   /* reveals */
+  --dur-4: 900ms;   /* hero entrances, large moves */
+  --stagger: 80ms;
+}
+
+/* ---------- S1 Reveal on scroll -------------------------------------------
+   <div data-reveal>            up (default)
+   <div data-reveal="blur">     up | down | left | right | scale | blur | clip | fade
+   <ul data-stagger> children with data-reveal arrive one after another.
+   style="--delay: 200ms" adds a fixed delay. */
+.motion [data-reveal] {
+  opacity: 0;
+  transition: opacity var(--dur-3) ease, transform var(--dur-4) var(--ease-out), filter var(--dur-3) ease, clip-path var(--dur-4) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger) + var(--delay, 0ms));
+}
+.motion [data-reveal=""], .motion [data-reveal="up"] { transform: translateY(18px); }
+.motion [data-reveal="down"] { transform: translateY(-18px); }
+.motion [data-reveal="left"] { transform: translateX(32px); }
+.motion [data-reveal="right"] { transform: translateX(-32px); }
+.motion [data-reveal="scale"] { transform: scale(.94); }
+.motion [data-reveal="blur"] { transform: translateY(10px); filter: blur(8px); }
+.motion [data-reveal="clip"] { opacity: 1; clip-path: inset(0 0 100% 0); }
+.motion [data-reveal].is-in { opacity: 1; transform: none; filter: none; clip-path: inset(0); }
+
+/* ---------- S2 / S3 Split text ---------------------------------------------
+   <h2 data-split>                words rise in, one after another, on enter
+   <p data-split data-scrub>      words light up as the paragraph scrolls by */
+[data-split] .w { display: inline-block; }
+.motion [data-split]:not([data-scrub]) .w {
+  opacity: 0; transform: translateY(.45em); filter: blur(.1em);
+  transition: opacity .5s ease, transform .8s var(--ease-out), filter .5s ease;
+  transition-delay: calc(var(--i) * 36ms + var(--delay, 0ms));
+}
+.motion [data-split]:not([data-scrub]).is-in .w { opacity: 1; transform: none; filter: none; }
+.motion [data-split][data-scrub] .w { opacity: .2; transition: opacity .3s ease; }
+.motion [data-split][data-scrub] .w.lit { opacity: 1; }
+
+/* ---------- I5 Page-load entrance ------------------------------------------
+   Add data-enter to hero pieces. style="--i: 2" sets the order. */
+.motion [data-enter] { animation: m-enter var(--dur-4) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
+.motion [data-enter="scale"] { animation-name: m-arrive; animation-duration: 1300ms; }
+@keyframes m-enter { from { opacity: 0; transform: translateY(.6em); } }
+@keyframes m-arrive { from { opacity: 0; transform: scale(.94); } }
+
+/* ---------- Scroll progress scenes -----------------------------------------
+   <div class="pin" data-progress="pin" style="--pin-len: 220">   (220svh of scroll)
+     <div class="pin__stage"> ...children read var(--p)... </div>
+   </div>
+   .is-live is added by motion.js when the scene is running (not reduced motion,
+   and data-progress-media matches). Without it the stage is a normal section. */
+.pin { position: relative; }
+.motion .pin.is-live { height: calc(var(--pin-len, 200) * 1svh); }
+.motion .pin.is-live > .pin__stage {
+  position: sticky; top: var(--header-h, 0px); height: calc(100svh - var(--header-h, 0px)); overflow: hidden;
+}
+
+/* S4 Fly-in: an element arrives between --s and --e of the scene (0 to 1).
+   data-fly="left|right|up|down". --r is its resting tilt, --sc its resting scale. */
+[data-fly] {
+  --s: 0; --e: 1;
+  --t: clamp(0, (var(--p) - var(--s)) / (var(--e) - var(--s)), 1);
+  --te: calc(1 - (1 - var(--t)) * (1 - var(--t)) * (1 - var(--t)));   /* ease-out cubic */
+}
+[data-fly="left"] { --dx: -130%; --dr: -9deg; }
+[data-fly="right"] { --dx: 130%; --dr: 9deg; }
+[data-fly="up"] { --dy: 90px; }
+[data-fly="down"] { --dy: -90px; }
+.motion .is-live [data-fly] {
+  opacity: var(--t);
+  transform:
+    translate3d(calc((1 - var(--te)) * var(--dx, 0px)), calc((1 - var(--te)) * var(--dy, 0px) + (.5 - var(--p)) * var(--drift, 0px)), 0)
+    rotate(calc(var(--r, 0deg) + (1 - var(--te)) * var(--dr, 0deg)))
+    scale(calc(var(--sc, 1) * (.9 + .1 * var(--te))));
+  will-change: transform, opacity;
+}
+
+/* S6 Horizontal scroll: a row that slides sideways while its section is pinned.
+   Not live (phones, reduced motion): a normal swipeable row. */
+.hscroll__track { display: flex; gap: var(--gap, 24px); width: max-content; padding-inline: var(--gutter, 24px); }
+.hscroll { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hscroll::-webkit-scrollbar { display: none; }
+.hscroll__track > * { scroll-snap-align: center; flex: none; }
+.motion .is-live .hscroll { overflow: visible; }
+.motion .is-live .hscroll__track { transform: translate3d(calc(var(--p) * (100vw - 100%)), 0, 0); will-change: transform; }
+
+/* S8 Swap: two blocks share one spot; A lifts away and B rises in around --at. */
+.swap { display: grid; }
+.swap > * { grid-area: 1 / 1; }
+/* A is fully gone before B starts, so the two never sit on top of each other */
+.swap { --at: .4; --ka: clamp(0, (var(--p) - var(--at)) / .1, 1); --kb: clamp(0, (var(--p) - var(--at) - .1) / .1, 1); }
+.motion .is-live .swap > :first-child { opacity: calc(1 - var(--ka)); transform: translateY(calc(var(--ka) * -28px)); }
+.motion .is-live .swap > :last-child { opacity: var(--kb); transform: translateY(calc((1 - var(--kb)) * 28px)); }
+:root:not(.motion) .swap > *, .swap:not(.is-live *) > * { grid-area: auto; }
+
+/* S7 Stacking cards: each card sticks a little lower than the one before. */
+.stack-cards > * { position: sticky; top: calc(var(--header-h, 0px) + 24px + var(--i, 0) * 16px); }
+.stack-cards > * + * { margin-top: 24px; }
+
+/* S10 Line draw. <path data-draw> draws on enter; inside a progress scene add
+   data-scrub and the line follows the scroll. motion.js sets pathLength="1". */
+.motion [data-draw] { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s var(--ease-out) var(--delay, 0ms); }
+.motion [data-draw].is-in, .motion .is-in [data-draw]:not([data-scrub]) { stroke-dashoffset: 0; }
+.motion .is-live [data-draw][data-scrub] { stroke-dashoffset: calc(1 - var(--p)); transition: none; }
+.motion [data-draw][data-scrub]:not(.is-live *) { stroke-dashoffset: 0; }
+
+/* S12 Expand: media grows from a small rounded box to full width as it scrolls in.
+   <div data-progress="enter"><div class="expand">…</div></div> */
+.motion .is-live .expand { transform: scale(calc(.72 + .28 * var(--p))); border-radius: calc(40px - 24px * var(--p)); transform-origin: 50% 100%; will-change: transform; }
+
+/* ---------- S5 Sticky step scene -------------------------------------------
+   <div class="scene" data-scene>
+     <div class="scene__steps"> <div data-scene-step>…</div> ×n </div>
+     <div class="scene__stage-wrap"><div class="scene__stage" data-scene-stage>
+        <div data-scene-panel="1">…</div> ×n
+     </div></div>
+   </div>
+   motion.js sets data-step="n" on .scene, .is-active on the step and the panel. */
+.scene { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The pinned, fixed-height stage only exists once motion.js is running. Without it the panels simply stack.
+   Stage size: half the screen on phones, up to 620px tall on desktop. Design each panel to fit about 560 x 480. */
+.motion .scene__stage-wrap { position: sticky; top: var(--header-h, 0px); z-index: 2; order: -1; height: 50svh; padding: 8px 0; background: var(--bg, #fff); }
+.motion .scene__stage { position: relative; height: 100%; overflow: hidden; contain: layout paint; }
+[data-scene-step] { display: flex; align-items: flex-start; min-height: 56svh; padding-top: 28px; }
+.motion [data-scene-step] { opacity: .38; transition: opacity .5s var(--ease-out); }
+.motion [data-scene-step].is-active { opacity: 1; }
+.motion [data-scene-panel] {
+  position: absolute; inset: 0; opacity: 0; transform: translateY(14px) scale(.985); pointer-events: none;
+  transition: opacity .45s ease, transform .7s var(--ease-out);
+}
+.motion [data-scene-panel].is-active { opacity: 1; transform: none; pointer-events: auto; }
+@media (min-width: 1000px) {
+  .scene { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
+  .motion .scene__stage-wrap { order: 0; height: calc(100svh - var(--header-h, 0px)); padding: 0; background: none; display: flex; align-items: center; }
+  .motion .scene__stage { width: 100%; height: min(620px, calc(100% - 48px)); }
+  [data-scene-step] { align-items: center; min-height: 78vh; padding-top: 0; }
+  [data-scene-step]:last-child { min-height: 100vh; }
+}
+
+/* ---------- A5 Looping UI story --------------------------------------------
+   <div data-story data-hold="3500">
+     <div data-at="0">appears first</div>
+     <p data-at="+300" data-do="type">typed out</p>     (+300 = 300ms after the previous item ends)
+     <b data-at="+200" data-do="count" data-from="0">1,280</b>
+     <span data-at="+150" data-do="pop">badge</span>
+   </div> */
+.motion [data-story] [data-at] { opacity: 0; transform: translateY(8px); transition: opacity .42s ease, transform .6s var(--ease-out); }
+.motion [data-story] [data-at][data-do="pop"] { transform: scale(.5); transition: opacity .3s ease, transform .5s var(--ease-spring); }
+.motion [data-story] [data-at][data-do="slide"] { transform: translateX(-14px); }
+.motion [data-story] [data-at][data-do="press"] { opacity: 1; transform: none; }
+.motion [data-story] [data-at].on { opacity: 1; transform: none; }
+.motion [data-story] [data-at][data-do="press"].on { animation: m-press .36s var(--ease-out); }
+.motion [data-story].is-resetting [data-at]:not([data-do="press"]) { opacity: 0; transition: opacity .3s ease; }
+@keyframes m-press { 40% { transform: scale(.94); } }
+.is-typing::after {
+  content: ''; display: inline-block; width: 1.5px; height: 1em; margin-left: 2px; vertical-align: -.12em;
+  background: currentColor; animation: m-caret .9s steps(1) infinite;
+}
+@keyframes m-caret { 50% { opacity: 0; } }
+
+/* Shimmering "Thinking…" text. Set --shimmer-a / --shimmer-b to two greys. */
+.shimmer {
+  background: linear-gradient(90deg, var(--shimmer-a, #9a9a9a) 35%, var(--shimmer-b, #1a1a1a) 50%, var(--shimmer-a, #9a9a9a) 65%) 100% 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: m-shimmer 1.6s linear infinite;
+}
+@keyframes m-shimmer { to { background-position: -150% 0; } }
+
+/* ---------- A6 Rotating words ----------------------------------------------
+   <span data-typer="ChatGPT.|Perplexity.|Google AI.">ChatGPT.</span>   typed and erased
+   <span data-roll="faster|smarter|calmer">faster</span>                 rolls up, blurs in */
+[data-typer]::after { content: ''; display: inline-block; width: .06em; height: .9em; margin-left: .06em; vertical-align: -.08em; background: currentColor; animation: m-caret 1s steps(1) infinite; }
+[data-roll] { display: inline-block; transition: opacity .3s ease, transform .45s var(--ease-out), filter .3s ease; }
+[data-roll].is-out { opacity: 0; transform: translateY(-.36em); filter: blur(.12em); }
+[data-roll].is-pre { opacity: 0; transform: translateY(.36em); filter: blur(.12em); transition: none; }
+
+/* ---------- A1 / A2 Marquee -------------------------------------------------
+   <div class="marquee" data-marquee data-speed="40" data-scroll-boost> items… </div>
+   data-direction="left|right|up|down". Vertical ones need a fixed height. */
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee__track { display: flex; align-items: center; gap: var(--gap, 56px); width: max-content; margin: 0; padding: 0; list-style: none; }
+.marquee__track > * { flex: none; }
+.motion .marquee__track { animation: m-marquee-x var(--mq-dur, 40s) linear infinite; }
+.marquee[data-direction="right"] .marquee__track, .marquee[data-direction="down"] .marquee__track { animation-direction: reverse; }
+.marquee[data-direction="up"], .marquee[data-direction="down"] { -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.marquee[data-direction="up"] .marquee__track, .marquee[data-direction="down"] .marquee__track { flex-direction: column; align-items: stretch; width: auto; height: max-content; animation-name: m-marquee-y; }
+@keyframes m-marquee-x { to { transform: translate3d(calc(-50% - var(--gap, 56px) / 2), 0, 0); } }
+@keyframes m-marquee-y { to { transform: translate3d(0, calc(-50% - var(--gap, 56px) / 2), 0); } }
+@media (hover: hover) and (pointer: fine) { .marquee[data-pause-on-hover]:hover .marquee__track { animation-play-state: paused; } }
+
+/* ---------- A3 Orbit --------------------------------------------------------
+   <div class="orbit">
+     <ul class="orbit__ring" data-orbit style="--dur: 40s; --inset: 22%"> <li class="orbit__item">…</li> … </ul>
+     <ul class="orbit__ring" data-orbit data-reverse style="--dur: 70s"> … </ul>
+     <div class="orbit__core">logo</div>
+   </div> */
+.orbit { position: relative; aspect-ratio: 1; width: min(100%, 520px); margin-inline: auto; }
+.orbit__ring { position: absolute; inset: var(--inset, 0%); margin: 0; padding: 0; list-style: none; border-radius: 50%; border: 1px dashed var(--line-strong, rgba(0, 0, 0, .14)); animation: m-turn var(--dur, 60s) linear infinite; }
+.orbit__ring[data-reverse] { animation-direction: reverse; }
+.orbit__item {
+  --a: calc(360deg / var(--n, 6) * var(--i, 0));
+  position: absolute; left: calc(50% + 50% * cos(var(--a))); top: calc(50% + 50% * sin(var(--a)));
+  width: var(--size, 44px); height: var(--size, 44px); margin: calc(var(--size, 44px) / -2);
+  display: grid; place-items: center; animation: m-turn var(--dur, 60s) linear infinite reverse;   /* stays upright */
+}
+.orbit__ring[data-reverse] .orbit__item { animation-direction: normal; }
+.orbit__core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+@keyframes m-turn { to { transform: rotate(360deg); } }
+
+/* ---------- A4 Flow lines ---------------------------------------------------
+   <svg class="flow"> <path id="f1" class="flow-line" d="…"/>
+     <circle class="flow-dot" r="4"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#f1"/></animateMotion></circle>
+   </svg> */
+.flow { overflow: visible; }
+.flow-line { fill: none; stroke: var(--line-strong, rgba(0, 0, 0, .2)); stroke-width: 1.5; stroke-dasharray: 4 6; stroke-linecap: round; animation: m-dash 1s linear infinite; }
+.flow-line--solid { stroke-dasharray: none; animation: none; }
+.flow-dot { fill: var(--accent, #e2481f); }
+@keyframes m-dash { to { stroke-dashoffset: -10; } }
+
+/* ---------- A8 Small always-on details ------------------------------------- */
+.pulse-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #e2481f); }
+.pulse-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: m-ping 2s var(--ease-out) infinite; }
+@keyframes m-ping { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+.float { animation: m-float var(--dur, 6s) ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -1.3s); }
+@keyframes m-float { from { transform: translateY(5px); } to { transform: translateY(-7px); } }
+.breathe { animation: m-breathe 3.2s ease-in-out infinite; }
+@keyframes m-breathe { 50% { transform: scale(1.06); } }
+
+/* ---------- A7 Ambient backgrounds ----------------------------------------- */
+/* Aurora: soft colour fields drifting. Radial gradients, no blur filter, so it is cheap. */
+.bg-aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bg-aurora i {
+  position: absolute; left: var(--x, 20%); top: var(--y, 10%); width: var(--w, 52vmax); height: var(--w, 52vmax); margin: calc(var(--w, 52vmax) / -2);
+  border-radius: 50%; background: radial-gradient(closest-side, var(--c, var(--accent, #e2481f)), transparent); opacity: var(--o, .28);
+  animation: m-aurora var(--dur, 24s) ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -7s);
+}
+@keyframes m-aurora { from { transform: translate3d(-6%, -4%, 0) scale(1); } to { transform: translate3d(8%, 6%, 0) scale(1.18); } }
+/* Dot grid that fades out toward the edges */
+.bg-grid {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, var(--line-strong, rgba(0, 0, 0, .16)) 1px, transparent 1.5px); background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 72%); mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 72%);
+}
+/* Contour lines (motion.js draws them into <svg class="bg-contours" data-contours viewBox="0 0 1440 900">).
+   Never put transform, filter or will-change on this svg: it repaints every frame, and a
+   screen-sized GPU layer that repaints makes Chrome blink the whole section. */
+.bg-contours { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--contour, currentColor); stroke-width: 1; }
+.bg-contours .blob { animation: m-turn 160s linear infinite; }
+.bg-contours .breathe { animation: m-contour 9s ease-in-out infinite alternate; }
+@keyframes m-contour { from { transform: scale(.97); } to { transform: scale(1.04); } }
+/* Grain: a static noise image, never a live filter */
+.bg-grain::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain, .05);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- A9 Auto-advancing tabs ------------------------------------------
+   <div data-tabs data-autoplay="6"> [role=tablist] > [role=tab aria-controls=…] … panels </div>
+   A bar fills under the active tab, then the next one opens. */
+[data-tabs] [role="tab"] { position: relative; }
+[data-tabs].is-auto [role="tab"][aria-selected="true"]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent, #e2481f);
+  transform-origin: 0 50%; animation: m-tab-fill var(--tab-dur, 6s) linear forwards;
+}
+[data-tabs].is-paused [role="tab"]::after, [data-tabs].is-offscreen [role="tab"]::after { animation-play-state: paused !important; }
+[data-tabs] [role="tabpanel"]:not([hidden]) { animation: m-panel-in .5s var(--ease-out); }
+@keyframes m-tab-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-panel-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Pointer effects (mouse only) ------------------------------------ */
+/* I1 Glow that follows the cursor */
+[data-glow] { position: relative; isolation: isolate; overflow: hidden; }
+[data-glow]::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: radial-gradient(var(--glow-size, 380px) circle at var(--mx, 50%) var(--my, 0%), var(--glow, rgba(226, 72, 31, .14)), transparent 45%);
+}
+@media (hover: hover) and (pointer: fine) { [data-glow]:hover::after { opacity: 1; } }
+/* I2 Tilt */
+[data-tilt] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s var(--ease-out); transform-style: preserve-3d; }
+[data-tilt].is-tilting { transition-duration: .12s; }
+/* I3 Magnetic buttons */
+[data-magnetic] { transition: translate .5s var(--ease-out); }
+[data-magnetic].is-pulled { transition-duration: .1s; }
+/* I4 Accordion */
+/* closed only once motion.js is running, so every answer is readable without it */
+.motion .acc__panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease-out); }
+.motion .acc__panel > * { overflow: hidden; min-height: 0; }
+.motion .acc__item.is-open > .acc__panel { grid-template-rows: 1fr; }
+.acc__icon { transition: transform .4s var(--ease-out); }
+.acc__item.is-open .acc__icon { transform: rotate(45deg); }
+/* I4 Floating image that follows the cursor over a list */
+.preview-float {
+  position: fixed; left: 0; top: 0; z-index: 60; width: 280px; aspect-ratio: 4 / 3; border-radius: 14px; object-fit: cover; pointer-events: none;
+  opacity: 0; scale: .9; transition: opacity .25s ease, scale .4s var(--ease-out);
+}
+.preview-float.is-on { opacity: 1; scale: 1; }
+
+/* ---------- I6 Header and scroll bar ---------------------------------------- */
+[data-header] { transition: transform .4s var(--ease-out), background-color .3s ease, box-shadow .3s ease; }
+[data-header].is-hidden { transform: translateY(-100%); }
+[data-scroll-bar] { position: fixed; left: 0; right: 0; top: 0; z-index: 100; height: 2px; background: var(--accent, #e2481f); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* ---------- I7 Page-to-page fade (Chrome, Edge, Safari; ignored elsewhere) --- */
+@view-transition { navigation: auto; }
+
+/* ---------- Pausing --------------------------------------------------------- */
+.is-offscreen, .is-offscreen *, .is-offscreen *::before, .is-offscreen *::after { animation-play-state: paused !important; }
+.motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; }
+
+/* Reduced motion, part 1: keyed on the class motion.js adds when the visitor asks for less motion.
+   Open any page with ?motion=off to see exactly this state. */
+.motion-reduce [data-reveal], .motion-reduce [data-split] .w, .motion-reduce [data-story] [data-at] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; transition: none !important; }
+.motion-reduce [data-enter], .motion-reduce .marquee__track, .motion-reduce .orbit__ring, .motion-reduce .orbit__item, .motion-reduce .flow-line, .motion-reduce .pulse-dot::after, .motion-reduce .float, .motion-reduce .breathe, .motion-reduce .bg-aurora i, .motion-reduce .bg-contours .blob, .motion-reduce .bg-contours .breathe, .motion-reduce .shimmer { animation: none !important; }
+.motion-reduce [data-draw] { stroke-dashoffset: 0 !important; transition: none !important; }
+.motion-reduce [data-scene-panel], .motion-reduce [data-scene-step] { transition: opacity .2s ease; transform: none; }
+.motion-reduce .marquee { overflow-x: auto; }
+.motion-reduce [data-tilt], .motion-reduce [data-magnetic] { transform: none !important; translate: none !important; }
+.motion-reduce [data-typer]::after, .motion-reduce .flow-dot { display: none; }
+
+/* Reduced motion, part 2: the same from the system setting alone, so CSS-only loops stop even if the script never ran */
+@media (prefers-reduced-motion: reduce) {
+  .motion [data-reveal], .motion [data-split] .w, .motion [data-story] [data-at] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; transition: none !important; }
+  .motion [data-enter], .motion .marquee__track, .orbit__ring, .orbit__item, .flow-line, .pulse-dot::after, .float, .breathe, .bg-aurora i, .bg-contours .blob, .bg-contours .breathe, .shimmer { animation: none !important; }
+  .motion [data-draw] { stroke-dashoffset: 0 !important; transition: none !important; }
+  .motion [data-scene-panel], .motion [data-scene-step] { transition: opacity .2s ease; transform: none; }
+  .marquee { overflow-x: auto; }
+  [data-tilt], [data-magnetic] { transform: none !important; translate: none !important; }
+  [data-typer]::after { display: none; }
+  .flow-dot { display: none; }
+  @view-transition { navigation: none; }
+}

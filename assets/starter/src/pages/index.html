@@ -1,0 +1,91 @@
+<!--
+title: [Brand] | [What you do, for whom]
+description: [One or two sentences a searcher would click.]
+-->
+<!-- Starting skeleton. Replace the sections, copy and visuals with what the interview decided.
+     Animation codes (A1, S5 …) match references/animation-menu.md and the live gallery. -->
+
+<!-- HERO · I5 entrance · A6 rotating word · A7 background · S11 depth -->
+<section class="hero center" data-depth-scope>
+  <div class="bg-aurora" aria-hidden="true"><i style="--x: 20%; --y: 16%"></i><i style="--x: 82%; --y: 30%; --i: 1; --o: .16"></i></div>
+  <div class="bg-grid" aria-hidden="true" data-lean="8"></div>
+  <div class="container">
+    <div class="hero__copy">
+      <span class="chip" data-enter><i class="pulse-dot"></i> [Proof in five words]</span>
+      <h1 class="display" data-enter style="--i: 1">[Outcome the customer wants] <span class="accent" data-roll="[word one]|[word two]|[word three]">[word one]</span></h1>
+      <p class="lead" data-enter style="--i: 2">[Who it is for, what it does and why it is different, in two lines.]</p>
+      <div class="btn-row" data-enter style="--i: 3">
+        <a href="contact.html" class="btn btn--primary btn--lg" data-magnetic>[Primary action] <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="#how" class="btn btn--secondary btn--lg">[Second action]</a>
+      </div>
+      <p class="note" data-enter style="--i: 4">[Friction remover]</p>
+    </div>
+  </div>
+</section>
+
+<!-- LOGOS · A1 marquee -->
+<section class="logos" aria-label="Clients">
+  <p class="logos__label">[Trusted by / As used by]</p>
+  <div data-marquee data-speed="40" data-scroll-boost>
+    <span class="wordmark">[Client one]</span><span class="wordmark">[Client two]</span><span class="wordmark">[Client three]</span><span class="wordmark">[Client four]</span><span class="wordmark">[Client five]</span><span class="wordmark">[Client six]</span>
+  </div>
+</section>
+
+<!-- PROBLEM · S3 scroll-lit statement -->
+<section class="section container container--narrow">
+  <span class="eyebrow">[The problem]</span>
+  <p class="statement" data-split data-scrub>[The one paragraph that names the customer's problem in their own words, and the shift that makes your offer matter now.]</p>
+</section>
+
+<!-- SERVICES · S1 reveal wave · I1 glow · A5 looping mock-ups -->
+<section class="section band" id="services">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">[What we do]</span><h2 class="h2" data-split>[Claim that sums up the offer]</h2></div>
+    <div class="grid grid--3" data-stagger>
+      <article class="card" data-reveal data-glow><div class="mock">[Mock-up or image]</div><h3 class="h3">[Benefit one]</h3><p>[How it works and what they get.]</p></article>
+      <article class="card" data-reveal data-glow><div class="mock">[Mock-up or image]</div><h3 class="h3">[Benefit two]</h3><p>[How it works and what they get.]</p></article>
+      <article class="card" data-reveal data-glow><div class="mock">[Mock-up or image]</div><h3 class="h3">[Benefit three]</h3><p>[How it works and what they get.]</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS · S5 sticky step scene (the page's big moment) -->
+<section class="section container" id="how">
+  <div class="section-head"><span class="eyebrow">[How it works]</span><h2 class="h2" data-split>[The process as a promise]</h2></div>
+  <div class="scene" data-scene>
+    <div class="scene__steps">
+      <div data-scene-step><div><span class="step__num">[Step 1 · when]</span><h3>[First step]</h3><p>[What happens and what they see.]</p></div></div>
+      <div data-scene-step><div><span class="step__num">[Step 2 · when]</span><h3>[Second step]</h3><p>[What happens and what they see.]</p></div></div>
+      <div data-scene-step><div><span class="step__num">[Step 3 · when]</span><h3>[Third step]</h3><p>[What happens and what they see.]</p></div></div>
+    </div>
+    <div class="scene__stage-wrap"><div class="scene__stage" data-scene-stage>
+      <div data-scene-panel="1"><!-- stage visual for step 1: a [data-story] mock-up --></div>
+      <div data-scene-panel="2"></div>
+      <div data-scene-panel="3"></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- RESULTS · S9 count-up -->
+<section class="section band" id="results">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">[Results]</span><h2 class="h2" data-split>[What changes for the customer]</h2></div>
+    <div class="stats" data-stagger>
+      <div class="stat" data-reveal><div class="stat__num" data-count>[00%]</div><div class="stat__label">[What the number measures, and its source]</div></div>
+      <div class="stat" data-reveal><div class="stat__num" data-count>[0.0x]</div><div class="stat__label">[What the number measures]</div></div>
+      <div class="stat" data-reveal><div class="stat__num" data-count>[000]</div><div class="stat__label">[What the number measures]</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ · I4 accordion -->
+<section class="section container container--narrow" id="faq">
+  <div class="section-head"><h2 class="h2" data-split>[Questions, answered straight]</h2></div>
+  <div class="faq" data-accordion="single" data-reveal>
+    <div class="acc__item"><button class="acc__trigger">[The objection you hear most] <span class="acc__icon" aria-hidden="true">+</span></button><div class="acc__panel"><div><p>[A direct answer in two or three sentences.]</p></div></div></div>
+    <div class="acc__item"><button class="acc__trigger">[Price or commitment question] <span class="acc__icon" aria-hidden="true">+</span></button><div class="acc__panel"><div><p>[A direct answer.]</p></div></div></div>
+    <div class="acc__item"><button class="acc__trigger">[How long until results] <span class="acc__icon" aria-hidden="true">+</span></button><div class="acc__panel"><div><p>[A direct answer.]</p></div></div></div>
+  </div>
+</section>
+
+<!-- @include cta -->
